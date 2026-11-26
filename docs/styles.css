@@ -1018,7 +1018,7 @@ td:hover span.ToolTip{
 
 #gallery {
   position: absolute;
-  bottom: 20px;
+  bottom: 0px;
   display: block;
   width: 100%;
   z-index: 2;
@@ -1062,13 +1062,11 @@ td:hover span.ToolTip{
 
 .fileInput {
   flex: 1; 
-  min-width: 0; 
+  min-width: 0;
+  color: transparent;
 }
 
 #task-count-display {
   flex-shrink: 0;      
   white-space: nowrap; 
 }
-
-
-

@@ -1,4 +1,3 @@
-
 // run functions after DOM loaded
 document.addEventListener('DOMContentLoaded', () => {
 	loadResponses();
@@ -28,6 +27,7 @@ togglBtn.addEventListener('click', (e) => {
 const statsButtons = setUpStatsButtons();
 
 //  declare globals
+let loadedFiles = [];
 let data = [];
 let imgNums = [];
 let tskNums = [];
@@ -36,79 +36,154 @@ let skpTsks = [];
 let taskArr = [];
 let index = 0;
 let fileExtn = '';
+let activeGalleryBtn = null;
+
 
 function loadResponses() {
     const fileInput = document.querySelector('.fileInput');
+
+    const fileListDiv = document.createElement('div');
+    fileListDiv.id = 'file-list';
+    fileInput.insertAdjacentElement('afterend', fileListDiv);
+
     fileInput.addEventListener('change', (e) => {
         const files = e.target.files;
-        const filename = files[0].name;
-        fileExtn = getExtension(filename)
 
-        // re-initialise globals for new file
-        data = [];
-        imgNums = [];
-        tskNums = [];
-        tskTims = [];
-        skpTsks = [];
-        taskArr = [];
-        index = 0;
-        if ( fileExtn != 'csv' ) {
-            alert('Cannot use this file! Only csv files!');
-            return
-        } else {
-            sessionType = getSessionType(filename);
-            if ( sessionType == 'wcr' ) {
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            const filename = file.name;
+            fileExtn = getExtension(filename);
+
+            if (fileExtn != 'csv') {
+                alert(`Cannot use ${filename}! Only csv files!`);
+                continue;
+            }
+
+            const sessionType = getSessionType(filename);
+            if (sessionType == 'wcr') {
                 wCandidateRules();
             }
-        }
-        Papa.parse(fileInput.files[0], {
-            download: true,
-            header: true,
-            keepEmptyRows: false,
-            skipEmptyLines: true,
-            step: function(row) {
-                if ( row.data ) {
-                    if ( row.data.imagenr ) {
-                        data.push(row.data);                           
-                    }         
-                }
-                const imgNum = row.data.imagenr;
-                if (imgNum) {
-                    imgNums.push(imgNum);
-                    tskNum = parseInt(imgNum)-1;
-                    tskNums.push(tskNum);
-                }
-                const tskTim = row.data.trial_time;
-                if (tskTim) {
-                    tskTims.push(parseInt(tskTim));
-                }
-                const tskStt = row.data.trial_status;
-                if (tskStt) {
-                    if ( tskStt.slice(0,3) == 'Ski' ) {
-                        skpTsks.push(tskNum); // capture skipped tasks
+
+            const fileRows = [];
+
+            Papa.parse(file, {
+                download: true,
+                header: true,
+                keepEmptyRows: false,
+                skipEmptyLines: true,
+                step: function(row) {
+                    if (row.data && row.data.imagenr) {
+                        fileRows.push(row.data);
                     }
+                },
+                complete: function() {
+                    loadedFiles.push({ name: filename, rows: fileRows });
+                    renderFileList();
+                    rebuildData();
                 }
-            },
-            complete: function(results) {
-                tskNums.shift(); // remove the first (eg) task number (has no time)
-                tbody = generateTable();
+            });
+        }
 
-                // taskArr is used for prev-next buttons (includes eg task)
-                const myDataLen = data.length;
-                taskArr = [...Array(myDataLen).keys()];
-
-                // display total task count (excludes eg task)
-                const tskLen = tskNums.length;
-                countDiv.innerText = tskLen;
-
-
-                calcStats(tskTims);  // also adds click to stat buttons
-                doSkipArray(skpTsks);  // adds click to skip button
-                updateDisplay();  // changes the displayed task, user responses and rules
-            }     
-        });
+        fileInput.value = '';
     });
 }
+
+
+function renderFileList() {
+    const fileListDiv = document.getElementById('file-list');
+    fileListDiv.innerHTML = '';
+
+    for (let i = 0; i < loadedFiles.length; i++) {
+        const item = document.createElement('div');
+        item.style.display = 'flex';
+        item.style.alignItems = 'center';
+        item.style.gap = '6px';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = loadedFiles[i].name;
+        nameSpan.title = loadedFiles[i].name; 
+        nameSpan.style.maxWidth = '150px';
+        nameSpan.style.overflow = 'hidden';
+        nameSpan.style.textOverflow = 'ellipsis';
+        nameSpan.style.whiteSpace = 'nowrap';
+
+        const delBtn = document.createElement('button');
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', () => {
+            loadedFiles.splice(i, 1);
+            renderFileList();
+            rebuildData();
+        });
+
+        item.appendChild(nameSpan);
+        item.appendChild(delBtn);
+        fileListDiv.appendChild(item);
+    }
+}
+
+
+// re-initialise globals for new file
+function rebuildData() {
+    const hasWcr = loadedFiles.some(file => getSessionType(file.name) === 'wcr');
+    if (hasWcr) {
+        wCandidateRules();
+    } else {
+        tbContnr.classList.add('hidden');
+    }
+
+    data = [];
+    imgNums = [];
+    tskNums = [];
+    tskTims = [];
+    skpTsks = [];
+    taskArr = [];
+    index = 0;
+
+    for (let i = 0; i < loadedFiles.length; i++) {
+        const rows = loadedFiles[i].rows;
+
+        for (let j = 0; j < rows.length; j++) {
+            const row = rows[j];
+            data.push(row);
+
+            const imgNum = row.imagenr;
+            if (imgNum) {
+                const tskNum = parseInt(imgNum) - 1;
+                imgNums.push(imgNum);
+
+                if (row.trial_time) {
+                    tskNums.push(tskNum);
+                    tskTims.push(parseInt(row.trial_time));
+                }
+
+                if (row.trial_status && row.trial_status.startsWith('Skipped')) {
+                    skpTsks.push(tskNum); // capture skipped tasks
+                }
+            }
+        }
+    }
+
+    // display total task count (excludes eg task)
+    countDiv.innerText = tskNums.length;
+
+    if (data.length === 0) {
+        taskHead.innerText = '';
+        imageTag.src = '';
+        inputZro.innerText = '';
+        inputOne.innerText = '';
+        trStatus.innerText = '';
+        gallDiv.style.display = 'none';
+        activeGalleryBtn = null;
+        return;
+    }
+
+    tbody = generateTable();
+    taskArr = [...Array(data.length).keys()]; // used for prev-next buttons (includes eg task)
+
+    calcStats(tskTims); // also adds click to stat buttons
+    updateDisplay(); // changes the displayed task, user responses and rules
+}
+
 
 prevBtn.addEventListener('click', () => {
   if (taskArr.length === 0) return;
@@ -122,14 +197,17 @@ nextBtn.addEventListener('click', () => {
   updateDisplay();
 });
 
-gallBtn.addEventListener('click', () => {
-    loadGallery(imgNums);
-    if (gallDiv.style.display === "none") {
-        gallDiv.style.display = "grid";
-    } else {
+gallBtn.addEventListener('click', (e) => {
+    if (gallDiv.style.display === "grid" && activeGalleryBtn === e.currentTarget) {
         gallDiv.style.display = "none";
-    }                    
-})
+        activeGalleryBtn = null;
+    } else {
+        loadGallery(imgNums);
+        gallDiv.style.display = "grid";
+        activeGalleryBtn = e.currentTarget;
+    }
+});
+
 
 function updateDisplay() {
     const dataLen = data.length-1;
@@ -171,7 +249,6 @@ function updateDisplay() {
 }
 
 
-
 function populateTable(bongProbNumber, tbody) {
 
     // get array for this BP's candidate rules
@@ -211,9 +288,8 @@ function populateTable(bongProbNumber, tbody) {
             row.appendChild(cell);
         });    
         tbody.appendChild(row);
-    });    
+    });
 }
-
 
 
 function generateTable() {
@@ -246,7 +322,6 @@ function generateTable() {
     tbContnr.appendChild(table);
 
     return tbody;
-
 }
 
 
@@ -263,7 +338,8 @@ function getExtension(filename) {
     return filename.slice(lastDotIndex + 1);
   }
   return '';
-}   
+}
+
 
 function getSessionType(filename) {
     const uscoreIdx = filename.indexOf('_');
@@ -275,6 +351,7 @@ function getSessionType(filename) {
     }
 }
 
+
 function toggleCandidateRules() {
     if ( tbContnr.classList.contains('hidden') ) {
         if ( fileExtn == 'csv' ) {
@@ -284,6 +361,7 @@ function toggleCandidateRules() {
         tbContnr.classList.add('hidden');
     };    
 }
+
 
 function wCandidateRules() {
     tbContnr.classList.remove('hidden');
@@ -314,33 +392,41 @@ function getNearestXToValInArr(valueIn, arrayIn, X_TO_GET) {
     return idxArr.map(index => tskNums[index]);
 }
 
+
+function getHardestProblems() {
+    const hardestProblems = [3, 71, 81, 89];
+
+    return hardestProblems.filter(index => tskNums.includes(index));
+}
+
+
 function setUpStatsButtons() {
 
     // create five buttons for five stats points in the distribution of times
     const minBtn = document.createElement('button');
     const lQ_Btn = document.createElement('button');
-    const medBtn = document.createElement('button');
+    const hrdBtn = document.createElement('button');
     const uQ_Btn = document.createElement('button');
     const maxBtn = document.createElement('button');
     const skiBtn = document.createElement('button');
 
     minBtn.id = 'min-btn';
     lQ_Btn.id = 'loq-btn';
-    medBtn.id = 'med-btn';
+    hrdBtn.id = 'hrd-btn';
     uQ_Btn.id = 'upq-btn';
     maxBtn.id = 'max-btn';
     skiBtn.id = 'ski-btn';
 
     minBtn.classList.add('jspsych-btn');
     lQ_Btn.classList.add('jspsych-btn');
-    medBtn.classList.add('jspsych-btn');
+    hrdBtn.classList.add('jspsych-btn');
     uQ_Btn.classList.add('jspsych-btn');
     maxBtn.classList.add('jspsych-btn');
     skiBtn.classList.add('jspsych-btn');
 
     minBtn.innerText = 'Min';
     lQ_Btn.innerText = 'LQ';
-    medBtn.innerText = 'Median';
+    hrdBtn.innerText = 'Hard?';
     uQ_Btn.innerText = 'UQ';
     maxBtn.innerText = 'Max';
     skiBtn.innerText = 'Skips';
@@ -350,36 +436,34 @@ function setUpStatsButtons() {
 
     statsBtnsDiv.appendChild(minBtn);
     statsBtnsDiv.appendChild(lQ_Btn);
-    statsBtnsDiv.appendChild(medBtn);
+    statsBtnsDiv.appendChild(hrdBtn);
     statsBtnsDiv.appendChild(uQ_Btn);
     statsBtnsDiv.appendChild(maxBtn);
     statsBtnsDiv.appendChild(skiBtn);
 
     tabContr.appendChild(statsBtnsDiv);   
 
-    return [minBtn, lQ_Btn, medBtn, uQ_Btn, maxBtn, skiBtn]; 
+    return [minBtn, lQ_Btn, hrdBtn, uQ_Btn, maxBtn, skiBtn];
 }
 
 
-function showRelatedGallery(task_array) {
-    const imgNums3 = taskNumsToImgNums(task_array);
-    loadGallery(imgNums3);
-    if (gallDiv.style.display === "none") {
-        gallDiv.style.display = "grid";
-    } else {
+function showRelatedGallery(task_array, clickedBtn) {
+    if (gallDiv.style.display === "grid" && activeGalleryBtn === clickedBtn) {
         gallDiv.style.display = "none";
-    }      
+        activeGalleryBtn = null;
+    } else {
+        const imgNums3 = taskNumsToImgNums(task_array);
+        loadGallery(imgNums3);
+        gallDiv.style.display = "grid";
+        activeGalleryBtn = clickedBtn;
+    }
 }
 
 
 function taskNumsToImgNums(task_array) {
-    const imgNums2 = []
-    task_array.forEach(tasknumber =>{
-        taskString = (tasknumber+1).toString();
-        imgNumber = ('00'+taskString).substring(-4);
-        imgNums2.push(imgNumber);
-    })
-    return imgNums2;
+    return task_array.map(num => 
+        (num + 1).toString().padStart(4, '0')
+    );
 }
 
 
@@ -387,64 +471,27 @@ function calcStats(tskTims) {
     // local copy of magic number of values to get for each key stat in timing
     const x_to_get = X_TO_GET;
 
-    if ( tskTims.length > 0 ) {
-        // const myLen = tskTims.length;
-        const myMin  = Math.min(...tskTims);
-        const myMax  = Math.max(...tskTims);
+    if (tskTims.length > 0) {
+        const sortedTasks = tskTims
+            .map((time, i) => ({ time, tskNum: tskNums[i] }))
+            .sort((a, b) => a.time - b.time || b.tskNum - a.tskNum);
 
-        // const mymean = ss.mean(tskTims);
-        // const stdDev = ss.standardDeviation(tskTims);
+        const len = sortedTasks.length;
 
-        const lQ = ss.quantile(tskTims, 0.25); 
-        const median = ss.median(tskTims);
-        const uQ = ss.quantile(tskTims, 0.75); 
+        const lQ = ss.quantile(tskTims, 0.25);
+        const uQ = ss.quantile(tskTims, 0.75);
 
-        // give X task numbers around each key stat timing
+        const tsksNrstToMin = sortedTasks.slice(0, x_to_get).map(t => t.tskNum);
+        const tsksNrstToLQ  = getNearestXToValInArr(lQ, tskTims, x_to_get);
+        const hardestTsks   = getHardestProblems();
+        const tsksNrstToUQ  = getNearestXToValInArr(uQ, tskTims, x_to_get);
+        const tsksNrstToMax = sortedTasks.slice(-x_to_get).reverse().map(t => t.tskNum);
 
-        const tsksNrstToMedian = getNearestXToValInArr(median, tskTims, x_to_get);
-        // console.log('ToMedian', median.toFixed(1), tsksNrstToMedian);
-
-        const tsksNrstToMin = getNearestXToValInArr(myMin, tskTims, x_to_get);
-        // console.log('ToMin', myMin.toFixed(1), tsksNrstToMin);
-
-        const tsksNrstToMax = getNearestXToValInArr(myMax, tskTims, x_to_get);
-        // console.log('ToMax', myMax.toFixed(1), tsksNrstToMax);
-
-        const tsksNrstToLQ = getNearestXToValInArr(lQ, tskTims, x_to_get);
-        // console.log('ToLQ', lQ.toFixed(1), tsksNrstToLQ);
-
-        const tsksNrstToUQ = getNearestXToValInArr(uQ, tskTims, x_to_get);
-        // console.log('ToUQ', uQ.toFixed(1), tsksNrstToUQ);
-
-        // console.log('Total count of tasks', myLen);  // consider showing on screen (by filename?)
-
-
-        statsButtons[0].addEventListener('click', (e)=>{
-            showRelatedGallery(tsksNrstToMin);
-        });
-
-        statsButtons[1].addEventListener('click', (e)=>{
-            showRelatedGallery(tsksNrstToLQ);
-        });
-
-        statsButtons[2].addEventListener('click', (e)=>{
-            showRelatedGallery(tsksNrstToMedian);
-        });
-
-        statsButtons[3].addEventListener('click', (e)=>{
-            showRelatedGallery(tsksNrstToUQ);
-        });
-
-        statsButtons[4].addEventListener('click', (e)=>{
-            showRelatedGallery(tsksNrstToMax);
-        });
-    } 
-}
-
-
-function doSkipArray(skpTsks) {
-    statsButtons[5].addEventListener('click', (e)=>{
-        if (skpTsks.length === 0) return;         
-        showRelatedGallery(skpTsks);
-    });    
+        statsButtons[0].onclick = () => showRelatedGallery(tsksNrstToMin, statsButtons[0]);
+        statsButtons[1].onclick = () => showRelatedGallery(tsksNrstToLQ, statsButtons[1]);
+        statsButtons[2].onclick = () => showRelatedGallery(hardestTsks, statsButtons[2]);
+        statsButtons[3].onclick = () => showRelatedGallery(tsksNrstToUQ, statsButtons[3]);
+        statsButtons[4].onclick = () => showRelatedGallery(tsksNrstToMax, statsButtons[4]);
+        statsButtons[5].onclick = () => showRelatedGallery(skpTsks, statsButtons[5]);
+    }
 }
