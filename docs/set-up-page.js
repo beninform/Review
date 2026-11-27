@@ -171,7 +171,7 @@ function rebuildData() {
     }
 
     // display total task count (excludes eg task)
-    countDiv.innerText = tskNums.length;
+    countDiv.innerText = tskNums.length + skpTsks.length;
 
     if (data.length === 0) {
         taskHead.innerText = '';
@@ -188,13 +188,13 @@ function rebuildData() {
     tbody = generateTable();
     taskArr = [...Array(data.length).keys()]; // used for prev-next buttons (includes eg task)
 
-    calcStats(tskTims); // also adds click to stat buttons
-    updateDisplay(); // changes the displayed task, user responses and rules
-
     loadGallery(imgNums);
     gallDiv.style.display = "grid";
     likertDiv.style.display = "none";
     activeGalleryBtn = gallBtn;
+
+    calcStats(tskTims); // also adds click to stat buttons
+    updateDisplay(); // changes the displayed task, user responses and rules
 }
 
 
@@ -275,6 +275,16 @@ function updateDisplay() {
         imagNum=1;
     }
     populateTable(imagNum, tbody);
+
+    const pos = taskArr.indexOf(index);
+    const thumbs = gallDiv.querySelectorAll('img');
+    thumbs.forEach(img => img.classList.remove('active-thumb'));
+    if (thumbs[pos]) {
+        thumbs[pos].classList.add('active-thumb');
+        if (gallDiv.style.display === 'grid') {
+            thumbs[pos].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        }
+    }
 }
 
 
@@ -535,4 +545,6 @@ document.addEventListener('keydown', (e) => {
     if (e.key.toLowerCase() === 'h') {
         document.querySelectorAll('.fig-labels').forEach(el => el.classList.toggle('hidden'));
     }
+    if (e.key === 'ArrowLeft') prevBtn.click();
+    if (e.key === 'ArrowRight') nextBtn.click();
 });

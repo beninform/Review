@@ -1020,24 +1020,30 @@ td:hover span.ToolTip{
   position: absolute;
   bottom: 0px;
   display: block;
-  width: 100%;
+  max-width: 100%;
   z-index: 2;
   cursor: pointer;
   margin-left: 20px;
 }
 
+#gallery img.active-thumb {
+  outline: 2px solid #888;
+  outline-offset: -2px;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.2);
+}
+
 .img-container {
   display: flex;
-  gap: 4rem;                  /* Space between images */
-  overflow-x: auto;           /* Enables horizontal scrolling */
+  gap: 4rem;
+  overflow-x: auto;
   scroll-behavior: smooth;
-  padding-bottom: 2rem;       /* Space between images and scrollbar */
+  padding-bottom: 2rem;
 }
 
 .img-container img {
-  flex: 0 0 auto;             /* Prevents images from shrinking to fit the screen */
-  height: 115px;              /* Set your desired image height */
-  object-fit: cover;          /* Crops images cleanly without distortion */
+  flex: 0 0 auto;
+  height: 115px;
+  object-fit: cover;
 }
 
 .stats-button-div {
