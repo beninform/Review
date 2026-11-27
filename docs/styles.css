@@ -1070,3 +1070,50 @@ td:hover span.ToolTip{
   flex-shrink: 0;      
   white-space: nowrap; 
 }
+
+#image-container {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.img-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.fig-labels {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  align-items: center;
+  font-weight: bold;
+}
+
+.fig-labels.left,
+.fig-labels.inner-right {
+  text-align: right;
+}
+
+.fig-labels.right,
+.fig-labels.inner-left {
+  text-align: left;
+}
+
+.fig-labels.inner-left {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 43%;
+}
+
+.fig-labels.inner-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 43%;
+}
+
+.fig-labels.hidden {
+  display: none;
+}

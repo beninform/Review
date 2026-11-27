@@ -528,3 +528,11 @@ function calcStats(tskTims) {
         statsButtons[5].onclick = () => showRelatedGallery(skpTsks, statsButtons[5]);
     }
 }
+
+// press "h" to hide figure labels
+document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key.toLowerCase() === 'h') {
+        document.querySelectorAll('.fig-labels').forEach(el => el.classList.toggle('hidden'));
+    }
+});
