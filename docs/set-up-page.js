@@ -19,6 +19,15 @@ const tabContr = document.querySelector('.tab-container');  // container of the 
 const gallDiv = document.getElementById('gallery');
 const countDiv = document.getElementById('task-count-display');
 
+const likertDiv = document.createElement('div');
+likertDiv.style.display = 'none';
+likertDiv.style.textAlign = 'center';
+likertDiv.style.margin = '20px 0';
+likertDiv.innerHTML = '<span>Extremely easy </span>' +
+    [...Array(11).keys()].map(i => `<label style="margin:0 4px"><input type="radio" name="likert" value="${i}" style="margin-right:2px">${i}</label>`).join('') +
+    '<span> Extremely difficult</span>';
+gallDiv.insertAdjacentElement('afterend', likertDiv);
+
 togglBtn.innerText = 'Toggle';
 togglBtn.addEventListener('click', (e) => {
     toggleCandidateRules();
@@ -151,13 +160,11 @@ function rebuildData() {
                 const tskNum = parseInt(imgNum) - 1;
                 imgNums.push(imgNum);
 
-                if (row.trial_time) {
+                if (row.trial_status && row.trial_status.trim().startsWith('Skipped')) {
+                    skpTsks.push(tskNum);
+                } else if (row.trial_time) {
                     tskNums.push(tskNum);
                     tskTims.push(parseInt(row.trial_time));
-                }
-
-                if (row.trial_status && row.trial_status.startsWith('Skipped')) {
-                    skpTsks.push(tskNum); // capture skipped tasks
                 }
             }
         }
@@ -173,6 +180,7 @@ function rebuildData() {
         inputOne.innerText = '';
         trStatus.innerText = '';
         gallDiv.style.display = 'none';
+        likertDiv.style.display = 'none';
         activeGalleryBtn = null;
         return;
     }
@@ -182,28 +190,47 @@ function rebuildData() {
 
     calcStats(tskTims); // also adds click to stat buttons
     updateDisplay(); // changes the displayed task, user responses and rules
+
+    loadGallery(imgNums);
+    gallDiv.style.display = "grid";
+    likertDiv.style.display = "none";
+    activeGalleryBtn = gallBtn;
 }
 
 
 prevBtn.addEventListener('click', () => {
   if (taskArr.length === 0) return;
-  index = Math.max(0, index - 1);
+  const pos = taskArr.indexOf(index);
+  if (pos === -1) {
+    index = taskArr[0];
+  } else if (pos > 0) {
+    index = taskArr[pos - 1];
+  }
   updateDisplay();
 });
 
 nextBtn.addEventListener('click', () => {
-  if (taskArr.length === 0) return; 
-  index = Math.min(taskArr.length - 1, index + 1);
+  if (taskArr.length === 0) return;
+  const pos = taskArr.indexOf(index);
+  if (pos === -1) {
+    index = taskArr[0];
+  } else if (pos < taskArr.length - 1) {
+    index = taskArr[pos + 1];
+  }
   updateDisplay();
 });
 
 gallBtn.addEventListener('click', (e) => {
-    if (gallDiv.style.display === "grid" && activeGalleryBtn === e.currentTarget) {
+    if (data.length === 0) return;
+    if (gallDiv.style.display === "grid") {
         gallDiv.style.display = "none";
+        likertDiv.querySelectorAll('input').forEach(r => r.checked = false);
+        likertDiv.style.display = "block";
         activeGalleryBtn = null;
     } else {
         loadGallery(imgNums);
         gallDiv.style.display = "grid";
+        likertDiv.style.display = "none";
         activeGalleryBtn = e.currentTarget;
     }
 });
@@ -211,6 +238,8 @@ gallBtn.addEventListener('click', (e) => {
 
 function updateDisplay() {
     const dataLen = data.length-1;
+
+    likertDiv.querySelectorAll('input').forEach(r => r.checked = false);
 
     // constrain the value of index to avoid errors
     if ( index < 0 ) {  // prevent index errors
@@ -448,13 +477,17 @@ function setUpStatsButtons() {
 
 
 function showRelatedGallery(task_array, clickedBtn) {
+    if (!task_array || task_array.length === 0) return;
     if (gallDiv.style.display === "grid" && activeGalleryBtn === clickedBtn) {
         gallDiv.style.display = "none";
+        likertDiv.querySelectorAll('input').forEach(r => r.checked = false);
+        likertDiv.style.display = "block";
         activeGalleryBtn = null;
     } else {
         const imgNums3 = taskNumsToImgNums(task_array);
         loadGallery(imgNums3);
         gallDiv.style.display = "grid";
+        likertDiv.style.display = "none";
         activeGalleryBtn = clickedBtn;
     }
 }

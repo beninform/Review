@@ -3,12 +3,16 @@ function loadGallery(imgNums) {
   const imgContainer = document.querySelector('.img-container');
   imgContainer.innerHTML = '';
 
+  taskArr = [];
   let galTaskNumbers = [];
   imgNums.forEach(imageNr => {
     let imagNum = parseInt(imageNr);
     const taskNum = imagNum - 1;
     
     const ixx = data.findIndex(item => parseInt(item.imagenr) === imagNum);
+    if (ixx !== -1) {
+      taskArr.push(ixx);
+    }
 
     let taskNo = taskNum.toString();
     if (taskNo == '1021') {
