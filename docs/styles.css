@@ -1073,15 +1073,37 @@ td:hover span.ToolTip{
 }
 
 #task-count-display {
-  flex-shrink: 0;      
+  flex-shrink: 0;
   white-space: nowrap; 
 }
 
 #image-container {
+  position: relative;
   display: flex;
   justify-content: center;
   align-items: stretch;
   gap: 8px;
+}
+
+#image-container:hover::after {
+  content: "Press H to toggle figure labels";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 6px;
+  background-color: #333;
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 100;
+}
+
+#image-container:hover::after {
+  opacity: 1;
 }
 
 .img-wrapper {
@@ -1093,7 +1115,12 @@ td:hover span.ToolTip{
   display: grid;
   grid-template-rows: repeat(3, 1fr);
   align-items: center;
-  font-weight: bold;
+  visibility: hidden;
+  font-weight: normal;
+}
+
+.fig-labels.show {
+  visibility: visible;
 }
 
 .fig-labels.left,
@@ -1122,4 +1149,66 @@ td:hover span.ToolTip{
 
 .fig-labels.hidden {
   display: none;
+}
+
+#likert-container {
+    width: fit-content;
+    min-width: 1024px;
+    margin: 24px auto;
+}
+
+.likert-scale {
+    display: grid;
+    grid-template-columns: repeat(11, 1fr);
+    border: 1px solid;
+    background-color: #f3f3f3;
+}
+
+.likert-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    border-right: 1px solid;
+    cursor: pointer;
+    user-select: none;
+    color: #333;
+    font-size: 14px;
+}
+
+.likert-box:last-child {
+    border-right: none;
+}
+
+.likert-box input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.likert-box span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+.likert-box:hover span {
+    background-color: #fafafa;
+    color: #000;
+}
+
+.likert-box input[type="radio"]:checked + span {
+    background-color: #808080;
+    color: #fff;
+}
+
+.likert-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 13px;
+    color: #222;
 }

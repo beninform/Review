@@ -20,15 +20,20 @@ const gallDiv = document.getElementById('gallery');
 const countDiv = document.getElementById('task-count-display');
 
 const likertDiv = document.createElement('div');
+likertDiv.id = 'likert-container';
 likertDiv.style.display = 'none';
-likertDiv.style.textAlign = 'center';
-likertDiv.style.margin = '20px 0';
-likertDiv.innerHTML = '<span>Extremely easy </span>' +
-    [...Array(11).keys()].map(i => `<label style="margin:0 4px"><input type="radio" name="likert" value="${i}" style="margin-right:2px">${i}</label>`).join('') +
-    '<span> Extremely difficult</span>';
+likertDiv.innerHTML =
+    '<div class="likert-scale">' +
+        [...Array(11).keys()].map(i =>
+            `<label class="likert-box"><input type="radio" name="likert" value="${i}"><span>${i}</span></label>`
+        ).join('') +
+    '</div>' +
+    '<div class="likert-labels">' +
+        '<span>Extremely easy</span>' +
+        '<span>Extremely difficult</span>' +
+    '</div>';
 gallDiv.insertAdjacentElement('afterend', likertDiv);
 
-togglBtn.innerText = 'Toggle';
 togglBtn.addEventListener('click', (e) => {
     toggleCandidateRules();
 })
@@ -543,7 +548,7 @@ function calcStats(tskTims) {
 document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     if (e.key.toLowerCase() === 'h') {
-        document.querySelectorAll('.fig-labels').forEach(el => el.classList.toggle('hidden'));
+        document.querySelectorAll('.fig-labels').forEach(label => label.classList.toggle('show'));
     }
     if (e.key === 'ArrowLeft') prevBtn.click();
     if (e.key === 'ArrowRight') nextBtn.click();
