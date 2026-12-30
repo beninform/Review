@@ -153,11 +153,19 @@ function rebuildData() {
     taskArr = [];
     index = 0;
 
+    let exampleAdded = false;
+
     for (let i = 0; i < loadedFiles.length; i++) {
         const rows = loadedFiles[i].rows;
 
         for (let j = 0; j < rows.length; j++) {
             const row = rows[j];
+
+            if (row.blockId === 'Session 0' || row.imagenr === '1022') {
+                if (exampleAdded) continue;
+                exampleAdded = true;
+            }
+
             data.push(row);
 
             const imgNum = row.imagenr;
